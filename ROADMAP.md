@@ -20,6 +20,16 @@
 - Verified on DSH 0.3.0-rc.2 (isolated DSH_HOME; listPlugins active; console clean; both panels)
   and 0.2.2-rc.5.
 
+## 0.11.0 — DSH 0.4.0-rc.1 compatibility (done, verified)
+- `engines.dsh` widened to `>=0.2.0-0 <0.5.0-0`; 46-item 0.3.0-rc.3 → 0.4.0-rc.1 upgrade
+  guide reviewed; slot/store seats, `sidebarRightTabs`, locale/shortcuts/layout,
+  `ctx.tools` and the host `webServer` route still match their 0.4 contracts.
+- Host route lifecycle: use the function returned by `ctx.webServer.register()` so a
+  plugin-manager disable → enable no longer hits `webserver: duplicate prefix route`.
+- Verified on DSH 0.4.0-rc.1 (Node 24.24.0, isolated DSH_HOME): dump-config clean,
+  listPlugins active, `/pulse-plugin/api/status` 200, main + right-sidebar Pulse tabs,
+  console errors 0; 17 tests pass, typecheck and build green.
+
 ## 0.9.0 — polish & docs (done)
 - Coverage matrix doc (docs/COVERAGE.md); soak/long-run history check
 - Optional: Windows SMART health via IOCTL; per-adapter sparklines; search index caching

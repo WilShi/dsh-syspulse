@@ -41,9 +41,13 @@ export function apply(ctx: Context, config: PulseConfig = {}) {
     if (routeDispose) { routeDispose(); routeDispose = null }
     const handler = createApiHandler({ bridge, ops, fs, sys, getStatus })
     const reg = ws.register({ kind: 'prefix', path: '/pulse-plugin', handler, auth: 'required' })
-    routeDispose = () => { reg?.dispose?.() }
+    // DSH 0.4's webServer.register returns the disposer itself. The 0.3 API
+    // already did; an object-shaped { dispose } is accepted for old hosts.
+    routeDispose = typeof reg === 'function' ? reg : () => { reg?.dispose?.() }
   }
-  syncRoutes(ctx)
+  // Keep the route owned by the inject fiber: a reload (plugin manager off/on,
+  // HMR) must dispose the old route before registering the new one, or 0.4
+  // throws `webserver: duplicate prefix route "/pulse-plugin"`.
   ctx.inject(['webServer'], inner => { syncRoutes(inner) })
   ctx.effect(() => () => { routeDispose?.() }, 'pulse: route lifecycle')
 

@@ -45,18 +45,25 @@ the matching engine binary ships inside the package.
 | Where | What |
 | --- | --- |
 | macOS arm64 (real machine) | unit + integration + real-engine GUI audit (overview/processes/history) |
+| DSH 0.4.0-rc.1 (macOS arm64, isolated DSH_HOME) | dump-config clean, listPlugins active, `/pulse-plugin/api/status` 200, both panels + right-sidebar tabs, console errors 0 |
 | CI macos-latest | real-engine E2E green |
 | CI windows-latest | real-engine E2E green (kill/priority/refusals) |
 | CI ubuntu-latest | unit + integration green |
 
 ## DSH compatibility
 
-`engines.dsh: >=0.2.0-0 <0.4.0-0` — tested on DSH 0.2.2-rc.5 and 0.3.0-rc.2.
+`engines.dsh: >=0.2.0-0 <0.5.0-0` — tested on DSH 0.4.0-rc.1, 0.3.0-rc.2 and 0.2.2-rc.5.
 
 DSH 0.3 calls the client bundle's `meta` registration field as a
 `ClientModuleMetaFactory` (`() => ClientModuleMeta`); 0.2.2 ignores it. Since
 0.10.0 the bundle registers `meta: () => ({})` (the panel styles are still
-installed by the client factory), so both lines load without console errors.
+installed by the client factory), so all tested lines load without console errors.
+
+0.11.0 adds DSH 0.4 compatibility: the host route now keeps the function
+disposer returned by `ctx.webServer.register()` (so a plugin-manager disable →
+enable no longer fails with `webserver: duplicate prefix route "/pulse-plugin"`),
+and the client slot/store seats, `sidebarRightTabs` registrations and
+locale/shortcuts/layout usage were rechecked against the 46-item 0.4 guide.
 
 ## Architecture
 

@@ -12,12 +12,12 @@ test('cordis apply registers pulse tools and serves real engine API', async () =
   const defs: any[] = []
   const routes: any[] = []
   ;(ctx as any).provide('tools', { register: (d: any) => { defs.push(d); return () => { const i = defs.indexOf(d); if (i >= 0) defs.splice(i, 1) } } })
-  ;(ctx as any).provide('webServer', { register: (r: any) => { routes.push(r); return { dispose: () => { const i = routes.indexOf(r); if (i >= 0) routes.splice(i, 1) } } } })
+  ;(ctx as any).provide('webServer', { register: (r: any) => { routes.push(r); return () => { const i = routes.indexOf(r); if (i >= 0) routes.splice(i, 1) } } })
   await ctx.plugin(pulse as any)
   await new Promise(r => setTimeout(r, 80))
   const names = defs.map(d => d.name)
   for (const n of ['pulse_status', 'pulse_overview', 'pulse_processes', 'pulse_process', 'pulse_history', 'pulse_events', 'pulse_services', 'pulse_startup', 'pulse_operate']) assert.ok(names.includes(n), n)
-  assert.ok(routes.length >= 1, 'route registered')
+  assert.equal(routes.length, 1, 'exactly one route registered (no inject double-registration)')
   const handler = routes[0].handler
   const call = async (method: string, url: string, body?: unknown) => { const res = fakeRes(); await handler(fakeReq(method, url, body), res); return { status: res.status, value: JSON.parse(res.body || '{}') } }
   const ov = await call('GET', '/pulse-plugin/api/overview')
@@ -35,4 +35,23 @@ test('cordis apply registers pulse tools and serves real engine API', async () =
   const reuse = await call('POST', '/pulse-plugin/api/operations/confirm', { nonce: prop.value.nonce })
   assert.equal(reuse.status, 400)
   await (ctx as any).fiber.dispose()
+  assert.equal(routes.length, 0, 'route disposed with the plugin (0.4 returns a function disposer)')
+})
+
+test('plugin reload releases the prefix route (0.4 duplicate-route regression)', async () => {
+  const ctx = new Context()
+  const routes = new Map<string, any>()
+  ;(ctx as any).provide('tools', { register: () => () => {} })
+  ;(ctx as any).provide('webServer', {
+    register: (r: any) => {
+      if (routes.has(r.path)) throw new Error('webserver: duplicate prefix route ' + JSON.stringify(r.path))
+      routes.set(r.path, r)
+      return () => { routes.delete(r.path) }
+    },
+  })
+  await ctx.plugin(pulse as any)
+  await new Promise(r => setTimeout(r, 80))
+  assert.equal(routes.size, 1)
+  await (ctx as any).fiber.dispose()
+  assert.equal(routes.size, 0, 'disposing the plugin removes /pulse-plugin before a re-enable')
 })
